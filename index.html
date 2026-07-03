@@ -1,546 +1,268 @@
-<!--
-  Ship It — 완성 못 하는 실력자를 위한 완벽주의 해독제
-  ============================================================
-  이 문서는 PRD_ShipIt.md v1.0(MVP)를 기반으로 한 "전체 구조 뼈대"입니다.
-  아직 기능(JavaScript 로직)은 구현하지 않았으며, 레이아웃과 섹션 구획만 표현합니다.
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Daily Routine — 매일 한 장씩 쌓아 완성까지 가는 창작 기록장." />
+  <title>Daily Routine — 오늘도 한 걸음, 작업이 쌓이는 재미</title>
 
-  [섹션 고유 이름 규칙]
-  수정 편의를 위해 각 주요 영역에 고유 id를 부여했습니다.
-    - sec-app-header      : 상단 헤더/브랜딩
-    - sec-nav             : 섹션 이동 내비게이션
-    - sec-next-move       : 기능1 — 프로젝트 & "다음 한 수" 보드 (메인 엔진)
-    - sec-board           :   └ 프로젝트 카드 보드 하위 영역
-    - sec-progress        : 기능2 — 진척 시각화 대시보드 (피드백·인정)
-    - sec-done-checklist  : 기능3 — "충분히 좋다" 마감 체크리스트 (공개 관문)
-    - sec-shipped         : 기능4 — 공개 기록 & 완료 아카이브 (출시함)
-    - sec-data-io         : 기능5 — 엑셀 가져오기 / 내보내기 (데이터 저장)
-    - sec-privacy         : 프라이버시 안내 (비기능 요구사항 4.2)
-    - sec-app-footer      : 하단 푸터
-============================================================ -->
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta name="description" content="Ship It — 서랍 속에 잠든 작업을 세상에 내보내게 만드는 창작자용 완성·출시 전용 도구." />
-<title>Ship It — 이 정도면 됐어, 이제 내보내</title>
+  <!-- Pretendard (LikeLion 디자인 시스템 표준 폰트) -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!--
+    Daily Routine — 매일 한 장씩 쌓아 완성까지 가는 창작 기록장
+    디자인: lionDESIGN.md (멋쟁이사자처럼 / LikeLion) 적용
+  -->
 
-<style>
-  /* ============================================================
-     디자인 토큰 — 전역 변수
-     ============================================================ */
-  :root {
-    --color-bg: #f7f6f3;
-    --color-surface: #ffffff;
-    --color-surface-alt: #f0eee9;
-    --color-border: #e2ded6;
-    --color-text: #2a2622;
-    --color-text-muted: #6b655d;
-    --color-accent: #e8622c;        /* "출시" 를 상징하는 강조색 */
-    --color-accent-soft: #fbe9e0;
-    --color-success: #2f9e6f;
-    --color-success-soft: #e2f4ec;
-    --color-focus: #1a73e8;
+  <!-- 키보드 사용자를 위한 건너뛰기 링크 (접근성) -->
+  <a href="#sec-next-move" class="sr-only">본문으로 건너뛰기</a>
 
-    --radius-sm: 8px;
-    --radius-md: 14px;
-    --radius-lg: 22px;
-
-    --space-1: 4px;
-    --space-2: 8px;
-    --space-3: 16px;
-    --space-4: 24px;
-    --space-5: 40px;
-    --space-6: 64px;
-
-    --font-sans: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic",
-      system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
-    --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.08);
-
-    --max-width: 1080px;
-  }
-
-  * { box-sizing: border-box; }
-
-  html { scroll-behavior: smooth; }
-
-  body {
-    margin: 0;
-    font-family: var(--font-sans);
-    color: var(--color-text);
-    background: var(--color-bg);
-    line-height: 1.6;
-    -webkit-font-smoothing: antialiased;
-  }
-
-  h1, h2, h3, h4 { line-height: 1.25; margin: 0; }
-
-  /* 접근성: 키보드 포커스 링을 명확히 (요구사항 4.3) */
-  a:focus-visible,
-  button:focus-visible,
-  input:focus-visible,
-  [tabindex]:focus-visible {
-    outline: 3px solid var(--color-focus);
-    outline-offset: 2px;
-    border-radius: var(--radius-sm);
-  }
-
-  /* 스크린리더 전용 텍스트 */
-  .sr-only {
-    position: absolute;
-    width: 1px; height: 1px;
-    padding: 0; margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-  }
-
-  .container {
-    width: 100%;
-    max-width: var(--max-width);
-    margin: 0 auto;
-    padding: 0 var(--space-4);
-  }
-
-  .section {
-    padding: var(--space-6) 0;
-    border-bottom: 1px solid var(--color-border);
-    scroll-margin-top: 88px; /* 고정 내비 높이만큼 여유 */
-  }
-
-  .section__eyebrow {
-    display: inline-block;
-    font-size: 0.8rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--color-accent);
-    margin-bottom: var(--space-2);
-  }
-
-  .section__title {
-    font-size: 1.6rem;
-    margin-bottom: var(--space-2);
-  }
-
-  .section__desc {
-    color: var(--color-text-muted);
-    max-width: 60ch;
-    margin-bottom: var(--space-4);
-  }
-
-  /* 아직 미구현임을 알리는 플레이스홀더 박스 */
-  .placeholder {
-    border: 2px dashed var(--color-border);
-    border-radius: var(--radius-md);
-    background: var(--color-surface-alt);
-    padding: var(--space-4);
-    color: var(--color-text-muted);
-    text-align: center;
-    font-size: 0.9rem;
-  }
-
-  .card {
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    padding: var(--space-4);
-    box-shadow: var(--shadow-sm);
-  }
-
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    font-family: inherit;
-    font-size: 0.95rem;
-    font-weight: 600;
-    padding: 10px 18px;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--color-border);
-    background: var(--color-surface);
-    color: var(--color-text);
-    cursor: pointer;
-  }
-  .btn--primary {
-    background: var(--color-accent);
-    border-color: var(--color-accent);
-    color: #fff;
-  }
-  .btn--disabled,
-  .btn[disabled] {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-
-  .grid { display: grid; gap: var(--space-4); }
-  .grid--2 { grid-template-columns: repeat(2, 1fr); }
-  .grid--3 { grid-template-columns: repeat(3, 1fr); }
-
-  /* ============================================================
-     sec-app-header — 상단 헤더 / 브랜딩
-     ============================================================ */
-  #sec-app-header {
-    background: linear-gradient(160deg, #fff 0%, var(--color-accent-soft) 100%);
-    padding: var(--space-6) 0 var(--space-5);
-    border-bottom: 1px solid var(--color-border);
-  }
-  .brand__name {
-    font-size: 2.4rem;
-    letter-spacing: -0.02em;
-  }
-  .brand__tagline {
-    margin-top: var(--space-2);
-    font-size: 1.1rem;
-    color: var(--color-text-muted);
-    max-width: 46ch;
-  }
-  .brand__philosophy {
-    margin-top: var(--space-3);
-    display: inline-block;
-    padding: 6px 14px;
-    border-radius: 999px;
-    background: var(--color-accent);
-    color: #fff;
-    font-weight: 700;
-    font-size: 0.95rem;
-  }
-
-  /* ============================================================
-     sec-nav — 섹션 이동 내비게이션 (sticky)
-     ============================================================ */
-  #sec-nav {
-    position: sticky;
-    top: 0;
-    z-index: 50;
-    background: rgba(255, 255, 255, 0.92);
-    backdrop-filter: blur(8px);
-    border-bottom: 1px solid var(--color-border);
-  }
-  #sec-nav ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1);
-    list-style: none;
-    margin: 0;
-    padding: var(--space-2) 0;
-  }
-  #sec-nav a {
-    display: inline-block;
-    padding: 8px 12px;
-    border-radius: var(--radius-sm);
-    text-decoration: none;
-    color: var(--color-text-muted);
-    font-size: 0.9rem;
-    font-weight: 600;
-  }
-  #sec-nav a:hover { background: var(--color-surface-alt); color: var(--color-text); }
-
-  /* ============================================================
-     sec-next-move — 기능1: "다음 한 수"
-     ============================================================ */
-  .next-move-hero {
-    background: var(--color-text);
-    color: #fff;
-    border-radius: var(--radius-lg);
-    padding: var(--space-5);
-    text-align: center;
-  }
-  .next-move-hero__label {
-    font-size: 0.85rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    opacity: 0.7;
-  }
-  .next-move-hero__task {
-    font-size: 1.8rem;
-    font-weight: 700;
-    margin: var(--space-3) 0;
-  }
-
-  /* 보드 하위영역 */
-  #sec-board { margin-top: var(--space-5); }
-  .board__columns {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: var(--space-3);
-  }
-  .board__col-title {
-    font-size: 0.95rem;
-    font-weight: 700;
-    margin-bottom: var(--space-2);
-    color: var(--color-text-muted);
-  }
-
-  /* ============================================================
-     sec-progress — 기능2: 진척 대시보드
-     ============================================================ */
-  .stat {
-    text-align: center;
-  }
-  .stat__value { font-size: 2.4rem; font-weight: 800; }
-  .stat__label { color: var(--color-text-muted); font-size: 0.9rem; }
-
-  /* ============================================================
-     sec-shipped — 기능4: 출시함
-     ============================================================ */
-  .shipped-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 10px;
-    border-radius: 999px;
-    background: var(--color-success-soft);
-    color: var(--color-success);
-    font-weight: 700;
-    font-size: 0.85rem;
-  }
-
-  /* ============================================================
-     sec-privacy — 프라이버시 안내
-     ============================================================ */
-  #sec-privacy .card {
-    background: var(--color-success-soft);
-    border-color: #bfe3d2;
-  }
-
-  /* ============================================================
-     sec-app-footer
-     ============================================================ */
-  #sec-app-footer {
-    padding: var(--space-5) 0;
-    color: var(--color-text-muted);
-    font-size: 0.85rem;
-    text-align: center;
-  }
-
-  /* ============================================================
-     반응형 (요구사항 4.3 — ≥360px, 데스크톱 우선)
-     ============================================================ */
-  @media (max-width: 760px) {
-    .grid--2, .grid--3 { grid-template-columns: 1fr; }
-    .board__columns { grid-template-columns: 1fr; }
-    .brand__name { font-size: 1.9rem; }
-    .next-move-hero__task { font-size: 1.4rem; }
-  }
-</style>
-
-<!-- 키보드 사용자를 위한 건너뛰기 링크 (접근성) -->
-<a href="#sec-next-move" class="sr-only">본문으로 건너뛰기</a>
-
-<!-- ============================================================
-     sec-app-header — 상단 헤더 / 브랜딩
-     ============================================================ -->
-<header id="sec-app-header">
-  <div class="container">
-    <h1 class="brand__name">Ship It</h1>
-    <p class="brand__tagline">
-      서랍 속에 잠든 작업을, 세상에 내보내게 만드는 창작자용 완성·출시 전용 도구.
-    </p>
-    <span class="brand__philosophy">“이 정도면 됐어, 이제 내보내.”</span>
-  </div>
-</header>
-
-<!-- ============================================================
-     sec-nav — 섹션 이동 내비게이션
-     ============================================================ -->
-<nav id="sec-nav" aria-label="주요 섹션 이동">
-  <div class="container">
-    <ul>
-      <li><a href="#sec-next-move">다음 한 수</a></li>
-      <li><a href="#sec-progress">진척 대시보드</a></li>
-      <li><a href="#sec-done-checklist">마감 체크리스트</a></li>
-      <li><a href="#sec-shipped">출시함</a></li>
-      <li><a href="#sec-data-io">데이터(엑셀)</a></li>
-      <li><a href="#sec-privacy">프라이버시</a></li>
-    </ul>
-  </div>
-</nav>
-
-<main>
   <!-- ============================================================
-       sec-next-move — 기능1: 프로젝트 & "다음 한 수" 보드 (메인 엔진)
+       sec-app-header — 상단 헤더 / 브랜딩
        ============================================================ -->
-  <section id="sec-next-move" class="section" aria-labelledby="sec-next-move-title">
+  <header id="sec-app-header">
     <div class="container">
-      <span class="section__eyebrow">기능 1 · 메인 엔진</span>
-      <h2 id="sec-next-move-title" class="section__title">오늘의 “다음 한 수”</h2>
-      <p class="section__desc">
-        압도감 없이 오늘 할 딱 한 가지에만 집중합니다. 미완료 카드 중 하나를
-        항상 최상단에 크게 띄웁니다. (AI 자동 분해 없음 — 직접 쪼갠 카드를 신뢰합니다.)
+      <h1 class="brand__name">Daily Routine</h1>
+      <p class="brand__tagline">
+        매일 한 장씩, 작업이 쌓이는 재미. 꾸준히 기록하고 완성까지 함께 가는 창작 기록장.
       </p>
-
-      <!-- 다음 한 수 히어로 -->
-      <div class="next-move-hero">
-        <div class="next-move-hero__label">NEXT MOVE</div>
-        <div class="next-move-hero__task">여기에 “오늘 할 딱 한 가지”가 표시됩니다</div>
-        <button class="btn btn--primary" type="button">완료 표시 (미구현)</button>
-      </div>
-
-      <!-- sec-board — 프로젝트 카드 보드 하위영역 -->
-      <div id="sec-board" aria-labelledby="sec-board-title">
-        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
-          <h3 id="sec-board-title" style="font-size:1.2rem;">프로젝트 보드</h3>
-          <button class="btn" type="button">+ 새 카드 (미구현)</button>
-        </div>
-        <div class="board__columns">
-          <div>
-            <div class="board__col-title">할 일</div>
-            <div class="placeholder">카드 영역 (미구현)</div>
-          </div>
-          <div>
-            <div class="board__col-title">진행 중</div>
-            <div class="placeholder">카드 영역 (미구현)</div>
-          </div>
-          <div>
-            <div class="board__col-title">완료</div>
-            <div class="placeholder">카드 영역 (미구현)</div>
-          </div>
-        </div>
-      </div>
+      <span class="brand__philosophy">완벽하지 않아도 괜찮아요. 오늘도 한 걸음.</span>
     </div>
-  </section>
+  </header>
 
   <!-- ============================================================
-       sec-progress — 기능2: 진척 시각화 대시보드 (피드백·인정)
+       sec-nav — 섹션 이동 내비게이션
        ============================================================ -->
-  <section id="sec-progress" class="section" aria-labelledby="sec-progress-title">
+  <nav id="sec-nav" aria-label="주요 섹션 이동">
     <div class="container">
-      <span class="section__eyebrow">기능 2 · 피드백·인정</span>
-      <h2 id="sec-progress-title" class="section__title">진척 시각화 대시보드</h2>
-      <p class="section__desc">
-        외부 반응이 아니라 <strong>내 기록</strong>으로 “잘 하고 있다”를 확인합니다.
-        연속 달성 스트릭, 누적 작업량, (선택) 비포&애프터 비교.
-      </p>
-
-      <div class="grid grid--3">
-        <div class="card stat">
-          <div class="stat__value">–</div>
-          <div class="stat__label">🔥 연속 달성 스트릭 (일)</div>
-        </div>
-        <div class="card stat">
-          <div class="stat__value">–</div>
-          <div class="stat__label">✅ 누적 완료 카드 수</div>
-        </div>
-        <div class="card stat">
-          <div class="stat__value">–</div>
-          <div class="stat__label">🚀 지금까지 출시한 작업</div>
-        </div>
-      </div>
-
-      <div style="margin-top:24px;">
-        <h3 style="font-size:1.05rem; margin-bottom:12px;">비포 &amp; 애프터 비교 <small style="color:var(--color-text-muted); font-weight:400;">(선택 기능)</small></h3>
-        <div class="grid grid--2">
-          <div class="placeholder" style="min-height:160px;">Before 이미지 (미구현)</div>
-          <div class="placeholder" style="min-height:160px;">After 이미지 (미구현)</div>
-        </div>
-      </div>
+      <ul>
+        <li><a href="#sec-next-move">오늘 할 일</a></li>
+        <li><a href="#sec-progress">내 성장 기록</a></li>
+        <li><a href="#sec-done-checklist">완성 체크리스트</a></li>
+        <li><a href="#sec-shipped">완성한 작업</a></li>
+        <li><a href="#sec-privacy">내 데이터</a></li>
+        <li class="nav__cta">
+          <button id="btn-new-project" class="btn btn--primary" type="button">
+            <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+            새 작업 시작
+          </button>
+        </li>
+      </ul>
     </div>
-  </section>
+  </nav>
 
-  <!-- ============================================================
-       sec-done-checklist — 기능3: "충분히 좋다" 마감 체크리스트 (공개 관문)
-       ============================================================ -->
-  <section id="sec-done-checklist" class="section" aria-labelledby="sec-done-title">
-    <div class="container">
-      <span class="section__eyebrow">기능 3 · 공개 관문</span>
-      <h2 id="sec-done-title" class="section__title">“충분히 좋다” 마감 체크리스트</h2>
-      <p class="section__desc">
-        완벽 대신 <strong>최소 기준(Definition of Done)</strong>을 정의합니다.
-        모든 항목을 충족하면 “이제 낼 자격이 있음”이라는 허락과 함께 공개 버튼이 열립니다.
-      </p>
+  <main>
+    <!-- ============================================================
+         기능1: 작업 & "오늘 할 일" — 매일 쌓는 메인 화면
+         ============================================================ -->
+    <section id="sec-next-move" class="section" aria-labelledby="sec-next-move-title">
+      <div class="container">
+        <span class="section__eyebrow">매일 한 걸음</span>
+        <h2 id="sec-next-move-title" class="section__title">오늘 할 일</h2>
+        <p class="section__desc">
+          욕심내지 말고 오늘 딱 하나에만 집중해요. 남은 할 일 중 하나를 늘 크게 띄워드릴게요.
+        </p>
 
-      <div class="card">
-        <fieldset style="border:none; padding:0; margin:0;">
-          <legend style="font-weight:700; margin-bottom:12px;">최소 기준 항목</legend>
-          <div class="placeholder">체크리스트 항목 영역 (미구현)</div>
-        </fieldset>
-
-        <div style="margin-top:20px; border-top:1px solid var(--color-border); padding-top:16px;">
-          <p style="color:var(--color-text-muted); margin:0 0 12px;">
-            모든 항목을 충족하면 아래 버튼이 활성화됩니다.
-          </p>
-          <button class="btn btn--primary btn--disabled" type="button" disabled>
-            🚀 충분히 좋습니다 — 이제 공개하세요 (미구현)
+        <!-- 작업이 아직 없을 때 -->
+        <div id="workspace-empty" class="empty-state" hidden>
+          <p>아직 시작한 작업이 없어요. 새 작업을 만들고 오늘의 첫 기록을 남겨보세요.</p>
+          <button id="btn-new-project-inline" class="btn btn--primary" type="button">
+            <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+            새 작업 시작하기
           </button>
         </div>
-      </div>
-    </div>
-  </section>
 
-  <!-- ============================================================
-       sec-shipped — 기능4: 공개 기록 & 완료 아카이브 (출시함)
-       ============================================================ -->
-  <section id="sec-shipped" class="section" aria-labelledby="sec-shipped-title">
-    <div class="container">
-      <span class="section__eyebrow">기능 4 · 성취의 증거</span>
-      <h2 id="sec-shipped-title" class="section__title">출시함 (Shipped)</h2>
-      <p class="section__desc">
-        완료·공개 처리한 작업이 날짜와 함께 이곳에 쌓입니다.
-        “나는 완성하는 사람”이라는 정체성을 강화하는 포트폴리오입니다.
-      </p>
+        <!-- 작업이 있을 때 -->
+        <div id="workspace-body" hidden>
+          <!-- 작업 바 -->
+          <div class="project-bar">
+            <div>
+              <span class="project-bar__eyebrow">지금 작업 중</span>
+              <span id="current-project-name" class="project-bar__name">—</span>
+            </div>
+            <div class="project-bar__actions">
+              <label class="sr-only" for="project-select">작업 선택</label>
+              <select id="project-select" class="select"></select>
+              <button id="btn-add-image" class="btn btn--primary" type="button">
+                <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15l-5-5L5 21"/><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/></svg>
+                사진 올리기
+              </button>
+              <input id="file-image" type="file" accept="image/*" multiple hidden />
+            </div>
+          </div>
 
-      <div class="placeholder" style="min-height:140px;">
-        아직 출시한 작업이 없습니다. 첫 작업을 세상에 내보내 보세요. (미구현)
-      </div>
-    </div>
-  </section>
+          <!-- 오늘 할 일 히어로 -->
+          <div class="next-move-hero">
+            <div class="next-move-hero__label">
+              <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+              오늘 할 일
+            </div>
+            <div id="next-move-task" class="next-move-hero__task">새 작업을 만들어 시작해요</div>
+            <button id="btn-complete-next" class="btn btn--primary" type="button" hidden>
+              <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              했어요!
+            </button>
+          </div>
 
-  <!-- ============================================================
-       sec-data-io — 기능5: 엑셀 가져오기 / 내보내기 (데이터 저장)
-       ============================================================ -->
-  <section id="sec-data-io" class="section" aria-labelledby="sec-data-io-title">
-    <div class="container">
-      <span class="section__eyebrow">기능 5 · 데이터 저장</span>
-      <h2 id="sec-data-io-title" class="section__title">엑셀 가져오기 / 내보내기</h2>
-      <p class="section__desc">
-        작업 중 데이터는 브라우저 localStorage에 자동 저장됩니다.
-        <strong>엑셀(.xlsx) 파일</strong>은 백업·기기 이동을 위한 원본(Source of Truth) 역할을 합니다.
-      </p>
+          <!-- 그동안 쌓은 기록 — 바둑판 갤러리 -->
+          <div id="sec-artwork" class="ws-block" aria-labelledby="sec-artwork-title">
+            <div class="ws-block__head">
+              <h3 id="sec-artwork-title" class="ws-block__title">그동안 쌓은 기록</h3>
+              <span class="ws-block__hint">올린 사진이 바둑판처럼 한눈에 쌓여요. 사진을 누르면 크게 볼 수 있어요.</span>
+            </div>
+            <div id="artwork-gallery" class="gallery"></div>
+          </div>
 
-      <div class="grid grid--2">
-        <div class="card">
-          <h3 style="font-size:1.05rem; margin-bottom:8px;">⬇ 엑셀로 내보내기</h3>
-          <p style="color:var(--color-text-muted); font-size:0.9rem; margin-bottom:16px;">
-            현재 상태(Projects · Tasks · Progress)를 .xlsx로 다운로드합니다.
-          </p>
-          <button class="btn" type="button">내보내기 (미구현)</button>
+          <!-- 할 일 목록 (보드) -->
+          <div id="sec-board" aria-labelledby="sec-board-title">
+            <div class="board__head">
+              <h3 id="sec-board-title">할 일 목록</h3>
+              <button id="btn-new-card" class="btn" type="button">
+                <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                할 일 추가
+              </button>
+            </div>
+            <div class="board__columns">
+              <div class="board__col">
+                <div class="board__col-title">할 일 <span id="count-todo" class="col-count">0</span></div>
+                <div id="col-todo" class="col-list"></div>
+              </div>
+              <div class="board__col">
+                <div class="board__col-title">하는 중 <span id="count-doing" class="col-count">0</span></div>
+                <div id="col-doing" class="col-list"></div>
+              </div>
+              <div class="board__col">
+                <div class="board__col-title">다 함 <span id="count-done" class="col-count">0</span></div>
+                <div id="col-done" class="col-list"></div>
+              </div>
+            </div>
+          </div>
         </div>
-        <div class="card">
-          <h3 style="font-size:1.05rem; margin-bottom:8px;">⬆ 엑셀에서 가져오기</h3>
-          <p style="color:var(--color-text-muted); font-size:0.9rem; margin-bottom:16px;">
-            .xlsx 파일을 불러와 상태를 복원합니다. 형식이 맞지 않으면 기존 데이터를 덮어쓰지 않습니다.
-          </p>
-          <button class="btn" type="button">가져오기 (미구현)</button>
-        </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- ============================================================
-       sec-privacy — 프라이버시 안내 (비기능 요구사항 4.2)
-       ============================================================ -->
-  <section id="sec-privacy" class="section" aria-labelledby="sec-privacy-title">
-    <div class="container">
-      <span class="section__eyebrow">프라이버시</span>
-      <h2 id="sec-privacy-title" class="section__title">데이터는 당신의 기기에만 있습니다</h2>
-      <div class="card">
-        <p style="margin:0;">
-          🔒 서버·백엔드가 없습니다. 모든 데이터는 <strong>이 브라우저(localStorage)</strong>와
-          <strong>당신이 저장하는 엑셀 파일</strong>에만 존재하며 외부로 전송되지 않습니다.
-          이미지도 브라우저 안에서만 처리됩니다.
-          <br />누적 기록이 핵심 가치이므로 주기적으로 “엑셀로 백업”을 권장합니다.
+    <!-- ============================================================
+         기능2: 내 성장 기록
+         ============================================================ -->
+    <section id="sec-progress" class="section" aria-labelledby="sec-progress-title">
+      <div class="container">
+        <span class="section__eyebrow">내 기록</span>
+        <h2 id="sec-progress-title" class="section__title">내 성장 기록</h2>
+        <p class="section__desc">
+          그동안 남긴 기록을 시간 순으로 되돌아봐요. 하루하루가 쌓여 지금의 내가 됐어요.
         </p>
+
+        <ul id="growth-timeline" class="timeline"></ul>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         기능3: 이만하면 완성! 체크리스트
+         ============================================================ -->
+    <section id="sec-done-checklist" class="section" aria-labelledby="sec-done-title">
+      <div class="container">
+        <span class="section__eyebrow">완성하기</span>
+        <h2 id="sec-done-title" class="section__title">이만하면 완성! 체크리스트</h2>
+        <p class="section__desc">
+          완벽 대신 <strong>“이 정도면 됐다”는 나만의 기준</strong>을 정해요.
+          정한 항목을 모두 체크하면 완성 기록에 남길 수 있어요.
+        </p>
+
+        <div class="card">
+          <fieldset>
+            <legend id="dod-legend">완성 기준</legend>
+            <div id="dod-list">
+              <p class="dod-empty">진행 중인 작업이 없어요.</p>
+            </div>
+          </fieldset>
+
+          <div class="gate">
+            <p id="gate-note" class="gate__note">작업을 선택하면 완성 기준이 표시돼요.</p>
+            <button id="btn-ship" class="btn btn--primary" type="button" disabled>
+              <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              완성했어요! 기록에 남기기
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         기능4: 완성한 작업 (기록장)
+         ============================================================ -->
+    <section id="sec-shipped" class="section" aria-labelledby="sec-shipped-title">
+      <div class="container">
+        <span class="section__eyebrow">완성 기록</span>
+        <h2 id="sec-shipped-title" class="section__title">완성한 작업</h2>
+        <p class="section__desc">
+          완성한 작업이 날짜와 함께 이곳에 쌓여요.
+          “나는 끝까지 해내는 사람”이라는 걸 보여주는 나만의 기록장이에요.
+        </p>
+        <div id="shipped-list"></div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         내 데이터 안내
+         ============================================================ -->
+    <section id="sec-privacy" class="section" aria-labelledby="sec-privacy-title">
+      <div class="container">
+        <span class="section__eyebrow">내 데이터</span>
+        <h2 id="sec-privacy-title" class="section__title">내 기록은 내 기기에만 있어요</h2>
+        <div class="card">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <p style="margin:0;">
+            서버가 따로 없어요. 모든 기록은 <strong>이 브라우저</strong>에만 저장되고 밖으로 나가지 않아요.
+            사진도 브라우저 안에서만 처리돼요.
+            <br />소중한 기록이니 가끔 백업해두는 걸 권해요.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============================================================
+       하단 푸터
+       ============================================================ -->
+  <footer id="sec-app-footer">
+    <div class="container">
+      <p>Daily Routine · 매일 한 장씩 쌓는 창작 기록장 · 디자인: 멋쟁이사자처럼(LikeLion)</p>
+    </div>
+  </footer>
+
+  <!-- ============================================================
+       모달 (새 작업 / 할 일 추가 / 확인)
+       ============================================================ -->
+  <div id="modal-overlay" class="modal-overlay" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <h3 id="modal-title" class="modal__title">제목</h3>
+      <div id="modal-body" class="modal__body"></div>
+      <div class="modal__actions">
+        <button id="modal-cancel" class="btn btn--assistive" type="button">취소</button>
+        <button id="modal-confirm" class="btn btn--primary" type="button">확인</button>
       </div>
     </div>
-  </section>
-</main>
-
-<!-- ============================================================
-     sec-app-footer — 하단 푸터
-     ============================================================ -->
-<footer id="sec-app-footer">
-  <div class="container">
-    <p>Ship It (가칭) · MVP 구조 초안 · PRD v1.0 기반 · 정적 사이트 (서버 없음)</p>
   </div>
-</footer>
+
+  <!-- ============================================================
+       라이트박스 (사진 크게 보기)
+       ============================================================ -->
+  <div id="lightbox" class="lightbox" hidden>
+    <button id="lightbox-close" class="lightbox__close" type="button" aria-label="닫기">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    </button>
+    <img id="lightbox-img" class="lightbox__img" src="" alt="작업 사진 원본" />
+  </div>
+
+  <!-- 토스트 -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 /* ============================================================
-   Ship It — 애플리케이션 로직
+   Daily Routine — 애플리케이션 로직
    ------------------------------------------------------------
    기능1 프로젝트/카드 보드 + "다음 한 수"
    기능2 진척 대시보드(스트릭·누적 완료·출시 수)
@@ -43,8 +43,8 @@ function save() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     return true;
   } catch (e) {
-    console.error('[Ship It] 저장 실패:', e);
-    toast('저장 공간이 부족합니다. 이미지 수를 줄이거나 엑셀로 백업 후 정리하세요.');
+    console.error('[Daily Routine] 저장 실패:', e);
+    toast('저장 공간이 부족해요. 사진 수를 줄이거나 오래된 사진을 정리해 주세요.');
     return false;
   }
 }
@@ -52,7 +52,11 @@ function save() {
 function load() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return;
+    if (!raw) {
+      // 저장된 데이터가 없으면(첫 방문·배포 직후) 기본 사진을 등록해 둔다
+      seedDefaults();
+      return;
+    }
     const parsed = JSON.parse(raw);
     if (parsed && Array.isArray(parsed.projects) && Array.isArray(parsed.tasks)) {
       state = {
@@ -68,8 +72,67 @@ function load() {
       });
     }
   } catch (e) {
-    console.warn('[Ship It] 저장된 데이터를 읽지 못했습니다. 새로 시작합니다.', e);
+    console.warn('[Daily Routine] 저장된 데이터를 읽지 못했습니다. 새로 시작합니다.', e);
   }
+}
+
+/* ------------------------------------------------------------
+   기본(시드) 데이터 — img/ 폴더의 사진을 기본 등록
+   배포하면 localStorage는 비어 있으므로, 파일로 함께 배포되는
+   이미지를 기본 기록으로 넣어 첫 화면이 비지 않게 한다.
+   (dataUrl 자리에 상대 경로를 넣으면 <img src>·라이트박스에 그대로 쓰임)
+   ------------------------------------------------------------ */
+function seedDefaults() {
+  const daysAgo = (n) => {
+    const d = new Date();
+    d.setDate(d.getDate() - n);
+    const p = (x) => String(x).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  };
+
+  // img/ 폴더에 함께 배포되는 기본 사진들 (올린 날짜를 최근 며칠로 분산)
+  const seedPhotos = [
+    { src: 'img/pic1.png', day: 0 },
+    { src: 'img/pic2.png', day: 0 },
+    { src: 'img/pic3.png', day: 1 },
+    { src: 'img/pic4.png', day: 1 },
+    { src: 'img/dosi.jpg', day: 2 },
+    { src: 'img/egg.jpg', day: 3 },
+    { src: 'img/om.jpg', day: 4 },
+  ];
+
+  const projectId = uid();
+  const project = {
+    id: projectId,
+    name: '나의 첫 기록',
+    dod: [
+      { id: uid(), text: '사진 정리하기', checked: false },
+      { id: uid(), text: '마무리 점검', checked: false },
+    ],
+    images: seedPhotos.map((p) => ({
+      id: uid(),
+      dataUrl: p.src,
+      caption: '',
+      added_at: daysAgo(p.day),
+    })),
+    status: 'active',
+    created_at: daysAgo(4),
+    shipped_at: '',
+  };
+
+  const tasks = [
+    { id: uid(), projectId, title: '오늘의 사진 올리기', status: 'done', order: 0, updated_at: daysAgo(1) },
+    { id: uid(), projectId, title: '기록 이어가기', status: 'doing', order: 1, updated_at: daysAgo(0) },
+    { id: uid(), projectId, title: '다음 작업 정하기', status: 'todo', order: 2, updated_at: daysAgo(0) },
+  ];
+
+  state = {
+    projects: [project],
+    tasks,
+    progress: [],
+    currentProjectId: projectId,
+  };
+  save();
 }
 
 /* ------------------------------------------------------------
@@ -147,22 +210,22 @@ function toast(msg) {
    ------------------------------------------------------------ */
 function openNewProjectModal() {
   openModal({
-    title: '새 프로젝트',
-    confirmText: '만들기',
+    title: '새 작업 시작',
+    confirmText: '시작하기',
     bodyHTML: `
       <label class="field">
-        <span class="field__label">프로젝트 이름</span>
-        <input id="np-name" class="input" type="text" placeholder="예: 게임 앱 출시" />
+        <span class="field__label">작업 이름</span>
+        <input id="np-name" class="input" type="text" placeholder="예: 웹툰 캐릭터 그리기" />
       </label>
       <label class="field">
-        <span class="field__label">“충분히 좋다” 최소 기준 (한 줄에 하나)</span>
-        <textarea id="np-dod" class="input" rows="4" placeholder="선 작업 완료&#10;채색 완료&#10;서명 추가"></textarea>
-        <span class="field__hint">완벽 대신 “이 정도면 낸다” 기준을 3개 안팎으로 적어보세요. 나중에 수정할 수 있습니다.</span>
+        <span class="field__label">“이만하면 완성” 나만의 기준 (한 줄에 하나)</span>
+        <textarea id="np-dod" class="input" rows="4" placeholder="밑그림 끝내기&#10;색칠 끝내기&#10;서명 넣기"></textarea>
+        <span class="field__hint">완벽 대신 “이 정도면 됐다” 싶은 기준을 3개 안팎으로 적어보세요. 나중에 바꿀 수 있어요.</span>
       </label>
       <label class="field">
-        <span class="field__label">첫 작업물 이미지 (선택)</span>
+        <span class="field__label">첫 작업 사진 (선택)</span>
         <input id="np-image" class="input" type="file" accept="image/*" multiple />
-        <span class="field__hint">지금 올리지 않아도, 만든 뒤 작업실에서 언제든 추가할 수 있어요.</span>
+        <span class="field__hint">지금 안 올려도, 만든 뒤 언제든 추가할 수 있어요.</span>
       </label>`,
     onOk: async () => {
       const name = $('#np-name').value.trim();
@@ -191,7 +254,7 @@ function openNewProjectModal() {
         try {
           project.images.push({ id: uid(), dataUrl: await processImage(file), caption: '', added_at: todayStr() });
         } catch (e) {
-          console.error('[Ship It] 이미지 처리 실패:', e);
+          console.error('[Daily Routine] 이미지 처리 실패:', e);
         }
       }
       state.projects.push(project);
@@ -199,7 +262,7 @@ function openNewProjectModal() {
       save();
       renderAll();
       focusWorkspace();
-      toast(`프로젝트 “${name}”을(를) 만들었습니다. 작업물을 올려 빌드업을 시작하세요.`);
+      toast(`“${name}” 작업을 시작했어요. 오늘의 첫 기록을 올려보세요.`);
       return true;
     },
   });
@@ -212,12 +275,12 @@ function openNewCardModal() {
     return;
   }
   openModal({
-    title: '새 카드',
+    title: '할 일 추가',
     confirmText: '추가',
     bodyHTML: `
       <label class="field">
-        <span class="field__label">할 일 제목</span>
-        <input id="nc-title" class="input" type="text" placeholder="예: 메인 화면 UI 그리기" />
+        <span class="field__label">오늘 할 일</span>
+        <input id="nc-title" class="input" type="text" placeholder="예: 캐릭터 얼굴 밑그림 그리기" />
       </label>`,
     onOk: () => {
       const title = $('#nc-title').value.trim();
@@ -302,7 +365,7 @@ function shipProject() {
   state.currentProjectId = remaining.length ? remaining[0].id : null;
   save();
   renderAll();
-  toast(`축하합니다 — “${proj.name}”을(를) 세상에 내보냈습니다.`);
+  toast(`축하해요 — “${proj.name}”을(를) 완성했어요!`);
 }
 
 /* ------------------------------------------------------------
@@ -341,7 +404,7 @@ function processImage(file) {
 async function addImages(files) {
   const proj = currentProject();
   if (!proj) {
-    toast('먼저 프로젝트를 선택하거나 만들어 주세요.');
+    toast('먼저 작업을 선택하거나 만들어 주세요.');
     return;
   }
   let added = 0;
@@ -352,17 +415,17 @@ async function addImages(files) {
       proj.images.push({ id: uid(), dataUrl, caption: '', added_at: todayStr() });
       added += 1;
     } catch (e) {
-      console.error('[Ship It] 이미지 처리 실패:', e);
+      console.error('[Daily Routine] 이미지 처리 실패:', e);
     }
   }
   if (added === 0) {
-    toast('추가할 이미지가 없습니다.');
+    toast('올릴 사진이 없어요.');
     return;
   }
   if (save()) {
     renderArtwork();
     renderShipped();
-    toast(`작업물 ${added}장을 추가했습니다.`);
+    toast(`사진 ${added}장을 올렸어요.`);
   } else {
     // 저장 실패(용량 초과) 시 방금 추가분 롤백
     proj.images.splice(proj.images.length - added, added);
@@ -400,32 +463,35 @@ function renderArtwork() {
   const addBtn = $('#btn-add-image');
   if (!proj) {
     addBtn.disabled = true;
-    gallery.innerHTML = '<div class="col-empty">프로젝트를 만들면 작업물을 올릴 수 있습니다.</div>';
+    gallery.innerHTML = '<div class="col-empty">작업을 만들면 사진을 올릴 수 있어요.</div>';
     return;
   }
   addBtn.disabled = false;
-  if (proj.images.length === 0) {
-    gallery.innerHTML = '<div class="col-empty">아직 올린 작업물이 없습니다. “이미지 추가”로 진행 이미지를 올려보세요.</div>';
-    return;
-  }
-  gallery.innerHTML = proj.images
+  // 바둑판 그리드: 사진 썸네일 + 마지막에 "사진 추가" 타일
+  const addTile = `
+      <button class="thumb-add" type="button" data-add-tile aria-label="사진 추가">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+        사진 추가
+      </button>`;
+  const thumbs = proj.images
     .map(
       (im) => `
       <figure class="thumb">
-        <img src="${im.dataUrl}" alt="작업물" loading="lazy" />
+        <img src="${im.dataUrl}" alt="작업 사진" loading="lazy" />
         <button class="thumb__del" type="button" data-del-img="${im.id}" aria-label="이미지 삭제">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         </button>
       </figure>`
     )
     .join('');
+  gallery.innerHTML = thumbs + addTile;
 }
 
 function renderProjectSelect() {
   const sel = $('#project-select');
   const list = activeProjects();
   if (list.length === 0) {
-    sel.innerHTML = '<option value="">진행 중 프로젝트 없음</option>';
+    sel.innerHTML = '<option value="">진행 중인 작업 없음</option>';
     sel.disabled = true;
     return;
   }
@@ -465,7 +531,7 @@ function renderBoard() {
   Object.values(cols).forEach((c) => (c.innerHTML = ''));
 
   if (!proj) {
-    cols.todo.innerHTML = '<div class="col-empty">프로젝트를 만들면 카드를 추가할 수 있습니다.</div>';
+    cols.todo.innerHTML = '<div class="col-empty">작업을 만들면 할 일을 추가할 수 있어요.</div>';
     $('#count-todo').textContent = '0';
     $('#count-doing').textContent = '0';
     $('#count-done').textContent = '0';
@@ -490,15 +556,15 @@ function renderNextMove() {
   const taskEl = $('#next-move-task');
   const btn = $('#btn-complete-next');
   if (!proj) {
-    taskEl.textContent = '프로젝트를 만들어 시작하세요';
+    taskEl.textContent = '새 작업을 만들어 시작해요';
     btn.hidden = true;
     btn.dataset.id = '';
     return;
   }
-  // 미완료(todo/doing) 중 order가 가장 앞선 하나
+  // 아직 안 끝낸(할 일/하는 중) 것 중 맨 앞 하나
   const next = projectTasks(proj.id).find((t) => t.status !== 'done');
   if (!next) {
-    taskEl.textContent = '모든 카드를 완료했습니다 — 이제 공개할 차례!';
+    taskEl.textContent = '오늘 할 일을 다 했어요! 아래 “완성 체크리스트”에서 마무리해볼까요?';
     btn.hidden = true;
     btn.dataset.id = '';
     return;
@@ -516,17 +582,17 @@ function renderChecklist() {
   const shipBtn = $('#btn-ship');
 
   if (!proj) {
-    listEl.innerHTML = '<p class="dod-empty">진행 중인 프로젝트가 없습니다.</p>';
-    legend.textContent = '최소 기준 항목';
-    note.textContent = '프로젝트를 선택하면 최소 기준이 표시됩니다.';
+    listEl.innerHTML = '<p class="dod-empty">진행 중인 작업이 없어요.</p>';
+    legend.textContent = '완성 기준';
+    note.textContent = '작업을 선택하면 완성 기준이 표시돼요.';
     shipBtn.disabled = true;
     return;
   }
 
-  legend.textContent = `최소 기준 항목 — ${escapeHtml(proj.name)}`;
+  legend.textContent = `완성 기준 — ${escapeHtml(proj.name)}`;
 
   if (proj.dod.length === 0) {
-    listEl.innerHTML = '<p class="dod-empty">설정된 최소 기준이 없습니다. 이 프로젝트는 언제든 공개할 수 있습니다.</p>';
+    listEl.innerHTML = '<p class="dod-empty">정해둔 완성 기준이 없어요. 이 작업은 언제든 완성 기록에 남길 수 있어요.</p>';
   } else {
     listEl.innerHTML = proj.dod
       .map(
@@ -542,8 +608,8 @@ function renderChecklist() {
   const allChecked = proj.dod.length === 0 || proj.dod.every((d) => d.checked);
   shipBtn.disabled = !allChecked;
   note.textContent = allChecked
-    ? '충분히 좋습니다. 이제 공개하세요.'
-    : '모든 항목을 충족하면 아래 버튼이 활성화됩니다.';
+    ? '다 됐어요! 이제 완성 기록에 남겨보세요.'
+    : '항목을 모두 체크하면 아래 버튼이 켜져요.';
 }
 
 function renderShipped() {
@@ -551,7 +617,7 @@ function renderShipped() {
   const list = shippedProjects().sort((a, b) => (a.shipped_at < b.shipped_at ? 1 : -1));
   if (list.length === 0) {
     listEl.innerHTML =
-      '<div class="empty-state">아직 출시한 작업이 없습니다. 첫 작업을 세상에 내보내 보세요.</div>';
+      '<div class="empty-state">아직 완성한 작업이 없어요. 첫 작업을 완성해볼까요?</div>';
     return;
   }
   listEl.innerHTML = list
@@ -561,7 +627,7 @@ function renderShipped() {
           ? `<div class="gallery gallery--shipped">${p.images
               .map(
                 (im) =>
-                  `<figure class="thumb"><img src="${im.dataUrl}" alt="${escapeHtml(p.name)} 작업물" loading="lazy" /></figure>`
+                  `<figure class="thumb"><img src="${im.dataUrl}" alt="${escapeHtml(p.name)} 작업 사진" loading="lazy" /></figure>`
               )
               .join('')}</div>`
           : '';
@@ -570,7 +636,7 @@ function renderShipped() {
         <div class="shipped-item">
           <span class="shipped-badge">
             <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.801 10A10 10 0 1 1 17 3.335"/><path d="m9 11 3 3L22 4"/></svg>
-            출시됨
+            완성
           </span>
           <span class="shipped-item__name">${escapeHtml(p.name)}</span>
           <span class="shipped-item__date">${escapeHtml(p.shipped_at)}</span>
@@ -581,10 +647,87 @@ function renderShipped() {
     .join('');
 }
 
-function renderStats() {
-  $('#val-streak').textContent = computeStreak();
-  $('#val-done').textContent = state.tasks.filter((t) => t.status === 'done').length;
-  $('#val-shipped').textContent = shippedProjects().length;
+/** 날짜별 성장 기록 이벤트 모으기 (사진 · 완료한 할 일 · 완성한 작업) */
+function buildTimeline() {
+  const byDate = {};
+  const ensure = (d) => (byDate[d] || (byDate[d] = { photos: 0, done: 0, shipped: [] }));
+  state.projects.forEach((p) => {
+    (p.images || []).forEach((im) => {
+      if (im.added_at) ensure(im.added_at).photos += 1;
+    });
+    if (p.status === 'shipped' && p.shipped_at) ensure(p.shipped_at).shipped.push(p.name);
+  });
+  state.tasks.forEach((t) => {
+    if (t.status === 'done' && t.updated_at) ensure(t.updated_at).done += 1;
+  });
+  return Object.keys(byDate)
+    .sort((a, b) => (a < b ? 1 : -1)) // 최신 날짜 먼저
+    .map((date) => ({ date, ...byDate[date] }));
+}
+
+/** 'YYYY-MM-DD' → 'YYYY.MM.DD' + 오늘/어제 태그 */
+function formatTimelineDate(dateStr) {
+  const today = todayStr();
+  const y = new Date();
+  y.setDate(y.getDate() - 1);
+  const p = (n) => String(n).padStart(2, '0');
+  const yesterday = `${y.getFullYear()}-${p(y.getMonth() + 1)}-${p(y.getDate())}`;
+  let tag = '';
+  if (dateStr === today) tag = '오늘';
+  else if (dateStr === yesterday) tag = '어제';
+  return { label: dateStr.replace(/-/g, '.'), tag };
+}
+
+// 타임라인 카드 아이콘 (완성 / 사진 / 할 일)
+const TL_ICONS = {
+  ship: '<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>',
+  photo: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
+  done: '<path d="M20 6 9 17l-5-5"/>',
+};
+
+function renderTimeline() {
+  const el = $('#growth-timeline');
+  const events = buildTimeline();
+  if (events.length === 0) {
+    el.innerHTML =
+      '<li class="empty-state">아직 기록이 없어요. 오늘의 첫 기록을 남겨보세요.</li>';
+    return;
+  }
+  el.innerHTML = events
+    .map((ev) => {
+      const { label, tag } = formatTimelineDate(ev.date);
+      const isShip = ev.shipped.length > 0;
+
+      // 카드 제목 = 그날의 대표 활동, 설명 = 나머지 활동
+      const parts = [];
+      if (isShip) {
+        const extra = ev.shipped.length > 1 ? ` 외 ${ev.shipped.length - 1}건` : '';
+        parts.push(`“${escapeHtml(ev.shipped[0])}” 완성${extra}`);
+      }
+      if (ev.photos > 0) parts.push(`사진 ${ev.photos}장 기록`);
+      if (ev.done > 0) parts.push(`할 일 ${ev.done}개 끝냄`);
+
+      const iconKey = isShip ? 'ship' : ev.photos > 0 ? 'photo' : 'done';
+      const title = parts[0];
+      const desc = parts.slice(1).join(' · ');
+
+      return `
+      <li class="tl-item ${isShip ? 'tl-item--ship' : ''}">
+        <span class="tl-node"></span>
+        <div class="tl-card">
+          <span class="tl-ico"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${TL_ICONS[iconKey]}</svg></span>
+          <div>
+            <div class="tl-card__title">${title}</div>
+            ${desc ? `<div class="tl-card__desc">${desc}</div>` : ''}
+          </div>
+        </div>
+        <div class="tl-label">
+          <div class="tl-date">${label}</div>
+          ${tag ? `<span class="tl-tag">${tag}</span>` : ''}
+        </div>
+      </li>`;
+    })
+    .join('');
 }
 
 function renderWorkspace() {
@@ -615,7 +758,7 @@ function renderAll() {
   renderArtwork();
   renderChecklist();
   renderShipped();
-  renderStats();
+  renderTimeline();
 }
 
 /* ------------------------------------------------------------
@@ -660,8 +803,9 @@ function bindEvents() {
     e.target.value = '';
   });
 
-  // 작업물 갤러리 (삭제 / 크게 보기)
+  // 작업물 갤러리 (추가 타일 / 삭제 / 크게 보기)
   $('#artwork-gallery').addEventListener('click', (e) => {
+    if (e.target.closest('[data-add-tile]')) return $('#file-image').click();
     const del = e.target.closest('[data-del-img]');
     if (del) return deleteImage(del.dataset.delImg);
     const img = e.target.closest('.thumb')?.querySelector('img');
@@ -717,5 +861,5 @@ document.addEventListener('DOMContentLoaded', () => {
   load();
   bindEvents();
   renderAll();
-  console.info('[Ship It] 준비 완료.');
+  console.info('[Daily Routine] 준비 완료.');
 });
