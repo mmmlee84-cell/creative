@@ -1,5 +1,5 @@
 /* ============================================================
-   Daily Routine — 애플리케이션 로직
+   작업일지 — 애플리케이션 로직
    ------------------------------------------------------------
    기능1 프로젝트/카드 보드 + "다음 한 수"
    기능2 진척 대시보드(스트릭·누적 완료·출시 수)
@@ -43,7 +43,7 @@ function save() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     return true;
   } catch (e) {
-    console.error('[Daily Routine] 저장 실패:', e);
+    console.error('[작업일지] 저장 실패:', e);
     toast('저장 공간이 부족해요. 사진 수를 줄이거나 오래된 사진을 정리해 주세요.');
     return false;
   }
@@ -72,7 +72,7 @@ function load() {
       });
     }
   } catch (e) {
-    console.warn('[Daily Routine] 저장된 데이터를 읽지 못했습니다. 새로 시작합니다.', e);
+    console.warn('[작업일지] 저장된 데이터를 읽지 못했습니다. 새로 시작합니다.', e);
   }
 }
 
@@ -254,7 +254,7 @@ function openNewProjectModal() {
         try {
           project.images.push({ id: uid(), dataUrl: await processImage(file), caption: '', added_at: todayStr() });
         } catch (e) {
-          console.error('[Daily Routine] 이미지 처리 실패:', e);
+          console.error('[작업일지] 이미지 처리 실패:', e);
         }
       }
       state.projects.push(project);
@@ -415,7 +415,7 @@ async function addImages(files) {
       proj.images.push({ id: uid(), dataUrl, caption: '', added_at: todayStr() });
       added += 1;
     } catch (e) {
-      console.error('[Daily Routine] 이미지 처리 실패:', e);
+      console.error('[작업일지] 이미지 처리 실패:', e);
     }
   }
   if (added === 0) {
@@ -452,6 +452,69 @@ function openLightbox(src) {
 function closeLightbox() {
   $('#lightbox').hidden = true;
   $('#lightbox-img').src = '';
+}
+
+/* ------------------------------------------------------------
+   라우팅 — 홈 + 코너별 화면(한 번에 하나만)
+   ------------------------------------------------------------ */
+const VIEWS = ['home', 'today', 'progress', 'checklist', 'shipped', 'privacy'];
+const DEFAULT_VIEW = 'home';
+
+function currentView() {
+  const raw = (location.hash || '').replace(/^#\/?/, '');
+  return VIEWS.includes(raw) ? raw : DEFAULT_VIEW;
+}
+
+function showView(name) {
+  const view = VIEWS.includes(name) ? name : DEFAULT_VIEW;
+  // 화면(섹션) 토글 — 활성 화면 하나만 표시
+  VIEWS.forEach((v) => {
+    const el = document.getElementById(`view-${v}`);
+    if (el) el.hidden = v !== view;
+  });
+  // 상/하단 내비 활성 표시
+  document.querySelectorAll('[data-view]').forEach((a) => {
+    a.classList.toggle('is-active', a.dataset.view === view);
+  });
+  // 화면 전환 시 맨 위로
+  window.scrollTo({ top: 0, behavior: 'auto' });
+  // 홈은 진입 시점 데이터로 갱신
+  if (view === 'home') renderHome();
+}
+
+function handleRoute() {
+  showView(currentView());
+}
+
+/* ------------------------------------------------------------
+   렌더 — 홈 대시보드
+   ------------------------------------------------------------ */
+function renderHome() {
+  // 요약 스탯
+  $('#home-stat-streak').textContent = computeStreak();
+  $('#home-stat-active').textContent = activeProjects().length;
+  $('#home-stat-shipped').textContent = shippedProjects().length;
+
+  // 오늘 할 일 (today 코너와 동일 규칙)
+  const proj = currentProject();
+  const taskEl = $('#home-next-task');
+  const btn = $('#btn-home-complete');
+  if (!proj) {
+    taskEl.textContent = '새 작업을 만들어 시작해요';
+    btn.hidden = true;
+    btn.dataset.id = '';
+    return;
+  }
+  const next = projectTasks(proj.id).find((t) => t.status !== 'done');
+  if (!next) {
+    taskEl.textContent = '오늘 할 일을 다 했어요! “완성 체크리스트”에서 마무리해볼까요?';
+    btn.hidden = true;
+    btn.dataset.id = '';
+    return;
+  }
+  taskEl.textContent = next.title;
+  btn.hidden = false;
+  btn.dataset.id = next.id;
 }
 
 /* ------------------------------------------------------------
@@ -745,9 +808,10 @@ function renderWorkspace() {
 }
 
 function focusWorkspace() {
-  const el = document.getElementById('sec-next-move');
-  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  setTimeout(() => document.getElementById('btn-add-image')?.focus(), 400);
+  // "오늘 할 일" 코너로 이동
+  if (currentView() !== 'today') location.hash = '#/today';
+  else showView('today');
+  setTimeout(() => document.getElementById('btn-add-image')?.focus(), 200);
 }
 
 function renderAll() {
@@ -759,6 +823,7 @@ function renderAll() {
   renderChecklist();
   renderShipped();
   renderTimeline();
+  renderHome();
 }
 
 /* ------------------------------------------------------------
@@ -776,6 +841,12 @@ function bindEvents() {
   });
 
   $('#btn-complete-next').addEventListener('click', (e) => {
+    const id = e.currentTarget.dataset.id;
+    if (id) completeTask(id);
+  });
+
+  // 홈 화면의 "했어요!" 버튼
+  $('#btn-home-complete').addEventListener('click', (e) => {
     const id = e.currentTarget.dataset.id;
     if (id) completeTask(id);
   });
@@ -861,5 +932,11 @@ document.addEventListener('DOMContentLoaded', () => {
   load();
   bindEvents();
   renderAll();
-  console.info('[Daily Routine] 준비 완료.');
+  // 해시 라우팅 — 처음 진입 시 홈으로 정규화
+  window.addEventListener('hashchange', handleRoute);
+  if (!VIEWS.includes((location.hash || '').replace(/^#\/?/, ''))) {
+    location.replace('#/home');
+  }
+  handleRoute();
+  console.info('[작업일지] 준비 완료.');
 });

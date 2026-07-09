@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Daily Routine — 매일 한 장씩 쌓아 완성까지 가는 창작 기록장." />
-  <title>Daily Routine — 오늘도 한 걸음, 작업이 쌓이는 재미</title>
+  <meta name="description" content="작업일지 — 매일 한 장씩 쌓아 완성까지 가는 창작 기록장." />
+  <title>작업일지 — 오늘도 한 걸음, 작업이 쌓이는 재미</title>
 
   <!-- Pretendard (LikeLion 디자인 시스템 표준 폰트) -->
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
@@ -16,52 +16,138 @@
 </head>
 <body>
   <!--
-    Daily Routine — 매일 한 장씩 쌓아 완성까지 가는 창작 기록장
+    작업일지 — 매일 한 장씩 쌓아 완성까지 가는 창작 기록장
+    화면 구성: 홈 + 코너별 화면(한 번에 하나) — 해시 라우팅 SPA
     디자인: lionDESIGN.md (멋쟁이사자처럼 / LikeLion) 적용
   -->
 
   <!-- 키보드 사용자를 위한 건너뛰기 링크 (접근성) -->
-  <a href="#sec-next-move" class="sr-only">본문으로 건너뛰기</a>
+  <a href="#main-content" class="sr-only">본문으로 건너뛰기</a>
 
   <!-- ============================================================
-       sec-app-header — 상단 헤더 / 브랜딩
+       sec-app-header — 상단 앱 바 (모든 화면 공통, compact)
        ============================================================ -->
   <header id="sec-app-header">
-    <div class="container">
-      <h1 class="brand__name">Daily Routine</h1>
-      <p class="brand__tagline">
-        매일 한 장씩, 작업이 쌓이는 재미. 꾸준히 기록하고 완성까지 함께 가는 창작 기록장.
-      </p>
-      <span class="brand__philosophy">완벽하지 않아도 괜찮아요. 오늘도 한 걸음.</span>
+    <div class="container app-bar">
+      <a href="#/home" class="app-bar__brand" aria-label="홈으로">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        <span class="app-bar__name">작업일지</span>
+      </a>
+      <button id="btn-new-project" class="btn btn--primary btn--sm" type="button">
+        <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+        새 작업
+      </button>
     </div>
   </header>
 
   <!-- ============================================================
-       sec-nav — 섹션 이동 내비게이션
+       sec-nav — 코너 탭 내비게이션 (한 번에 한 화면으로 전환)
        ============================================================ -->
-  <nav id="sec-nav" aria-label="주요 섹션 이동">
+  <nav id="sec-nav" aria-label="코너 이동">
     <div class="container">
-      <ul>
-        <li><a href="#sec-next-move">오늘 할 일</a></li>
-        <li><a href="#sec-progress">내 성장 기록</a></li>
-        <li><a href="#sec-done-checklist">완성 체크리스트</a></li>
-        <li><a href="#sec-shipped">완성한 작업</a></li>
-        <li><a href="#sec-privacy">내 데이터</a></li>
-        <li class="nav__cta">
-          <button id="btn-new-project" class="btn btn--primary" type="button">
-            <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-            새 작업 시작
-          </button>
-        </li>
+      <ul class="tabs">
+        <li><a href="#/home" data-view="home">홈</a></li>
+        <li><a href="#/today" data-view="today">오늘 할 일</a></li>
+        <li><a href="#/progress" data-view="progress">내 성장 기록</a></li>
+        <li><a href="#/checklist" data-view="checklist">완성 체크리스트</a></li>
+        <li><a href="#/shipped" data-view="shipped">완성한 작업</a></li>
+        <li><a href="#/privacy" data-view="privacy">내 데이터</a></li>
       </ul>
     </div>
   </nav>
 
-  <main>
+  <main id="main-content">
     <!-- ============================================================
-         기능1: 작업 & "오늘 할 일" — 매일 쌓는 메인 화면
+         홈 화면 — 코너로 들어가는 대시보드
          ============================================================ -->
-    <section id="sec-next-move" class="section" aria-labelledby="sec-next-move-title">
+    <section id="view-home" class="view" aria-labelledby="view-home-title" hidden>
+      <div class="container">
+        <!-- 홈 히어로 -->
+        <div class="home-hero">
+          <span class="home-hero__eyebrow">오늘도 한 걸음</span>
+          <h1 id="view-home-title" class="home-hero__title">매일 한 장씩, 작업이 쌓이는 재미</h1>
+          <p class="home-hero__desc">
+            욕심내지 말고 오늘 딱 하나에만 집중해요. 꾸준히 기록하고 완성까지 함께 가는 창작 기록장.
+          </p>
+
+          <div class="home-hero__now">
+            <div class="home-hero__now-label">
+              <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+              오늘 할 일
+            </div>
+            <div id="home-next-task" class="home-hero__now-task">새 작업을 만들어 시작해요</div>
+            <div class="home-hero__now-actions">
+              <button id="btn-home-complete" class="btn btn--primary" type="button" hidden>
+                <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                했어요!
+              </button>
+              <a class="btn btn--assistive" href="#/today">오늘 할 일 코너 열기</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- 요약 스탯 -->
+        <div class="home-stats">
+          <div class="stat-tile">
+            <span class="stat-tile__value" id="home-stat-streak">0</span>
+            <span class="stat-tile__label">연속 기록 (일)</span>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-tile__value" id="home-stat-active">0</span>
+            <span class="stat-tile__label">진행 중 작업</span>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-tile__value" id="home-stat-shipped">0</span>
+            <span class="stat-tile__label">완성한 작업</span>
+          </div>
+        </div>
+
+        <!-- 코너 바로가기 -->
+        <h2 class="home-section-title">코너 둘러보기</h2>
+        <div class="corner-grid">
+          <a class="corner-card" href="#/today">
+            <span class="corner-card__ico">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            </span>
+            <span class="corner-card__title">오늘 할 일</span>
+            <span class="corner-card__desc">사진을 올리고 오늘의 한 걸음을 기록해요.</span>
+          </a>
+          <a class="corner-card" href="#/progress">
+            <span class="corner-card__ico">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+            </span>
+            <span class="corner-card__title">내 성장 기록</span>
+            <span class="corner-card__desc">그동안 남긴 기록을 시간 순으로 되돌아봐요.</span>
+          </a>
+          <a class="corner-card" href="#/checklist">
+            <span class="corner-card__ico">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            </span>
+            <span class="corner-card__title">완성 체크리스트</span>
+            <span class="corner-card__desc">나만의 “이만하면 완성” 기준으로 마무리해요.</span>
+          </a>
+          <a class="corner-card" href="#/shipped">
+            <span class="corner-card__ico">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.801 10A10 10 0 1 1 17 3.335"/><path d="m9 11 3 3L22 4"/></svg>
+            </span>
+            <span class="corner-card__title">완성한 작업</span>
+            <span class="corner-card__desc">끝까지 해낸 작업이 날짜와 함께 쌓여요.</span>
+          </a>
+          <a class="corner-card" href="#/privacy">
+            <span class="corner-card__ico">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </span>
+            <span class="corner-card__title">내 데이터</span>
+            <span class="corner-card__desc">내 기록은 내 기기에만 저장돼요.</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         코너1: 작업 & "오늘 할 일"
+         ============================================================ -->
+    <section id="view-today" class="view section" aria-labelledby="sec-next-move-title" hidden>
       <div class="container">
         <span class="section__eyebrow">매일 한 걸음</span>
         <h2 id="sec-next-move-title" class="section__title">오늘 할 일</h2>
@@ -148,9 +234,9 @@
     </section>
 
     <!-- ============================================================
-         기능2: 내 성장 기록
+         코너2: 내 성장 기록
          ============================================================ -->
-    <section id="sec-progress" class="section" aria-labelledby="sec-progress-title">
+    <section id="view-progress" class="view section" aria-labelledby="sec-progress-title" hidden>
       <div class="container">
         <span class="section__eyebrow">내 기록</span>
         <h2 id="sec-progress-title" class="section__title">내 성장 기록</h2>
@@ -163,9 +249,9 @@
     </section>
 
     <!-- ============================================================
-         기능3: 이만하면 완성! 체크리스트
+         코너3: 이만하면 완성! 체크리스트
          ============================================================ -->
-    <section id="sec-done-checklist" class="section" aria-labelledby="sec-done-title">
+    <section id="view-checklist" class="view section" aria-labelledby="sec-done-title" hidden>
       <div class="container">
         <span class="section__eyebrow">완성하기</span>
         <h2 id="sec-done-title" class="section__title">이만하면 완성! 체크리스트</h2>
@@ -194,9 +280,9 @@
     </section>
 
     <!-- ============================================================
-         기능4: 완성한 작업 (기록장)
+         코너4: 완성한 작업 (기록장)
          ============================================================ -->
-    <section id="sec-shipped" class="section" aria-labelledby="sec-shipped-title">
+    <section id="view-shipped" class="view section" aria-labelledby="sec-shipped-title" hidden>
       <div class="container">
         <span class="section__eyebrow">완성 기록</span>
         <h2 id="sec-shipped-title" class="section__title">완성한 작업</h2>
@@ -209,9 +295,9 @@
     </section>
 
     <!-- ============================================================
-         내 데이터 안내
+         코너5: 내 데이터 안내
          ============================================================ -->
-    <section id="sec-privacy" class="section" aria-labelledby="sec-privacy-title">
+    <section id="view-privacy" class="view section" aria-labelledby="sec-privacy-title" hidden>
       <div class="container">
         <span class="section__eyebrow">내 데이터</span>
         <h2 id="sec-privacy-title" class="section__title">내 기록은 내 기기에만 있어요</h2>
@@ -228,11 +314,37 @@
   </main>
 
   <!-- ============================================================
+       하단 탭 바 (모바일 앱 느낌 — 코너 전환)
+       ============================================================ -->
+  <nav id="tabbar" aria-label="코너 이동 (하단)">
+    <a href="#/home" data-view="home">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>
+      <span>홈</span>
+    </a>
+    <a href="#/today" data-view="today">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+      <span>오늘</span>
+    </a>
+    <a href="#/progress" data-view="progress">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+      <span>기록</span>
+    </a>
+    <a href="#/shipped" data-view="shipped">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.801 10A10 10 0 1 1 17 3.335"/><path d="m9 11 3 3L22 4"/></svg>
+      <span>완성</span>
+    </a>
+    <a href="#/privacy" data-view="privacy">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      <span>데이터</span>
+    </a>
+  </nav>
+
+  <!-- ============================================================
        하단 푸터
        ============================================================ -->
   <footer id="sec-app-footer">
     <div class="container">
-      <p>Daily Routine · 매일 한 장씩 쌓는 창작 기록장 · 디자인: 멋쟁이사자처럼(LikeLion)</p>
+      <p>작업일지 · 매일 한 장씩 쌓는 창작 기록장 · 디자인: 멋쟁이사자처럼(LikeLion)</p>
     </div>
   </footer>
 
