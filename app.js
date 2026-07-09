@@ -1,5 +1,5 @@
 /* ============================================================
-   작업일지 — 애플리케이션 로직
+   오늘의 작업 — 애플리케이션 로직
    ------------------------------------------------------------
    기능1 프로젝트/카드 보드 + "다음 한 수"
    기능2 진척 대시보드(스트릭·누적 완료·출시 수)
@@ -43,7 +43,7 @@ function save() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     return true;
   } catch (e) {
-    console.error('[작업일지] 저장 실패:', e);
+    console.error('[오늘의 작업] 저장 실패:', e);
     toast('저장 공간이 부족해요. 사진 수를 줄이거나 오래된 사진을 정리해 주세요.');
     return false;
   }
@@ -72,7 +72,7 @@ function load() {
       });
     }
   } catch (e) {
-    console.warn('[작업일지] 저장된 데이터를 읽지 못했습니다. 새로 시작합니다.', e);
+    console.warn('[오늘의 작업] 저장된 데이터를 읽지 못했습니다. 새로 시작합니다.', e);
   }
 }
 
@@ -254,7 +254,7 @@ function openNewProjectModal() {
         try {
           project.images.push({ id: uid(), dataUrl: await processImage(file), caption: '', added_at: todayStr() });
         } catch (e) {
-          console.error('[작업일지] 이미지 처리 실패:', e);
+          console.error('[오늘의 작업] 이미지 처리 실패:', e);
         }
       }
       state.projects.push(project);
@@ -415,7 +415,7 @@ async function addImages(files) {
       proj.images.push({ id: uid(), dataUrl, caption: '', added_at: todayStr() });
       added += 1;
     } catch (e) {
-      console.error('[작업일지] 이미지 처리 실패:', e);
+      console.error('[오늘의 작업] 이미지 처리 실패:', e);
     }
   }
   if (added === 0) {
@@ -938,5 +938,5 @@ document.addEventListener('DOMContentLoaded', () => {
     location.replace('#/home');
   }
   handleRoute();
-  console.info('[작업일지] 준비 완료.');
+  console.info('[오늘의 작업] 준비 완료.');
 });
